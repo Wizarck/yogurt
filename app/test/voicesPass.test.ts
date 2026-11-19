@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore, type Store } from '../src/main/store'
+import { SCREEN_SPEAKER } from '../src/shared/audioUpload'
 import { createQueue } from '../src/main/notes/queue'
 import { hookVoices, VOICES_VERSION, VOICES_WAIT_MS, type TellApart } from '../src/main/voices'
 import { passedMeetings } from '../src/main/voices/passed'
@@ -70,6 +71,14 @@ describe('telling the voices of a finished meeting apart', () => {
     expect(s.asked).toEqual([])
     expect(s.them()).toEqual(['Priya Nair', null, null, null])
     expect(s.changed).toEqual([])
+  })
+  // a line read from the call's screen has the reserved Screen name: it is no name the call app gave, and no voice to tell apart
+  it("a line read from the call's screen is not a name the call app gave, and is left as it is", async () => {
+    const s = setup()
+    s.store.addSegments([{ meetingId: s.m.id, track: 'them', startMs: 4000, endMs: 4000, text: 'Q3 roadmap', speaker: SCREEN_SPEAKER }])
+    await s.voices.run(s.m.id)
+    expect(s.them()).toEqual(['Speaker 1', 'Speaker 2', SCREEN_SPEAKER, 'Speaker 1', 'Speaker 2'])
+    expect(s.asked[0].spans).toHaveLength(4)
   })
   it('and when the call app names someone while the voices are being told apart, nothing is labeled', async () => {
     let late!: () => void

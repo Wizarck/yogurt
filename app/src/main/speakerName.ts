@@ -1,4 +1,4 @@
-import { AUDIO_SPEAKER } from '../shared/audioUpload'
+import { AUDIO_SPEAKER, SCREEN_SPEAKER } from '../shared/audioUpload'
 
 const ABBREVIATION = /^(?:(?:\p{L}\.)+|(?:Dr|Prof|Mr|Mrs|Ms|Jr|Sr|St)\.),?$/iu
 
@@ -17,4 +17,4 @@ export function speakerName(value: unknown): string | null {
   return name
 }
 
-export const segmentSpeaker = (value: unknown) => value === AUDIO_SPEAKER ? AUDIO_SPEAKER : speakerName(value)
+export const segmentSpeaker = (value: unknown) => value === AUDIO_SPEAKER ? AUDIO_SPEAKER : value === SCREEN_SPEAKER ? SCREEN_SPEAKER : speakerName(value)

@@ -1,6 +1,7 @@
 import type { Store } from '../store'
 import type { Queue } from '../notes/queue'
 import { inRoom, micBlank } from '../../shared/micVoice'
+import { SCREEN_SPEAKER } from '../../shared/audioUpload'
 import { LABEL, nameVoices, unnamed } from './assign'
 import type { VoicesRequest } from './worker'
 
@@ -68,7 +69,8 @@ export function hookVoices(p: {
   const runs = new Map<string, Promise<void>>()
   /** the side to tell apart: the mic's in a room, the other side's on a call; and which of its lines have no name yet */
   const sideOf = (id: string) => {
-    const all = p.store.segments(id), room = inRoom(all), track: 'me' | 'them' = room ? 'me' : 'them'
+    // a line read from the call's screen is nobody's voice: not a name the call app gave, not a line to tell apart
+    const all = p.store.segments(id).filter(s => s.speaker !== SCREEN_SPEAKER), room = inRoom(all), track: 'me' | 'them' = room ? 'me' : 'them'
     // told apart by an older pass: only the lines it left with no name are filled in. Nothing that has a name changes
     const fill = (p.passed?.version(id) ?? VOICES_VERSION) < VOICES_VERSION
     const lines = all.filter(s => s.track === track)

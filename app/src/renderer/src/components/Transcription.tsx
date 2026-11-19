@@ -6,10 +6,10 @@ import { SwapText } from './Swap'
 import { StopIcon } from './StopIcon'
 
 export function TranscriptionControl({state,onStop}:{state:TranscriptionState;onStop:()=>void}) {
-  const title=state==='preparing'?t('Cancel'):t('Stop transcription')
+  const title=state==='preparing'||state==='reading-screen'?t('Cancel'):t('Stop transcription')
   return <button className="ghost-btn note-resume-action" data-processing="true" aria-busy="true" data-testid="transcription-stop" aria-label={title} title={title} onClick={onStop}>
     <StopIcon />
-    <SwapText text={state==='preparing'?t('Preparing audio…'):t('Transcribing…')}/>
+    <SwapText text={state==='preparing'?t('Preparing audio…'):state==='reading-screen'?t('Reading the screen…'):t('Transcribing…')}/>
   </button>
 }
 
