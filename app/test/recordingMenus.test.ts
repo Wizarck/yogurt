@@ -16,7 +16,7 @@ it.each(['recording', 'paused', 'stopped'])('both meeting overflows put the appl
   const recording = state !== 'stopped', paused = state === 'paused'
   const actions: RecordingMenuActions | undefined = recording ? { paused, busy: false, pause: vi.fn(), stop: vi.fn() } : undefined
   const row = html(h(MeetingRow, { id: 'meeting', recording, paused, selected: false, targets: ['meeting'], busy: false, memberships: {}, onSelect: vi.fn(), onClick: vi.fn(), onTrash: vi.fn(), children: (_folders, more) => more }))
-  const note = html(h(NoteMenu, { recordingActions: actions, recording, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn() }))
+  const note = html(h(NoteMenu, { recordingActions: actions, recording, onRename: vi.fn(), onDelete: vi.fn(), generation: undefined, hasSummary: false, edited: false, rewriteOpen: false, setRewriteOpen: vi.fn(), onWriteAgain: vi.fn(), hasTranscript: false, onEdit: vi.fn() }))
   for (const markup of [row, note]) {
     const items = [...markup.matchAll(/<button role="menuitem"[^>]*>(.*?)<\/button>/g)].map(match => match[1].replace(/<[^>]*>/g, ''))
     expect(items.slice(0, recording ? 2 : 1)).toEqual(recording ? [paused ? 'Resume' : 'Pause', 'Stop'] : [markup === row ? 'Select' : 'Rename'])
