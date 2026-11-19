@@ -138,6 +138,46 @@ it('uses the right actions and clears timers on unmount', () => {
   expect(onAction).toHaveBeenCalledTimes(2)
 })
 
+// the screen button on the Take notes card (a Mac): reading the call's window is chosen for each card
+const withScreen: PromptView = { ...start, screen: true }
+it('the screen button is only on a card that can offer it, asks main when turned on, and Start recording then reads the screen', () => {
+  const h = hooks(), onAction = vi.fn<(action: PromptAction) => void>(), onScreen = vi.fn(async (_on: boolean) => true)
+  expect(find(h.render(() => PromptCard({ view: start, onAction, onScreen })), 'prompt-screen')).toBeUndefined()
+  let tree = h.render(() => PromptCard({ view: withScreen, onAction, onScreen }))
+  expect(find(tree, 'prompt-screen')!.props['aria-pressed']).toBe(false)
+  expect(find(tree, 'prompt-take-notes')!.props.children).toBe('Start recording')
+  find(tree, 'prompt-take-notes')!.props.onClick()
+  find(tree, 'prompt-screen')!.props.onClick()
+  expect(onScreen).toHaveBeenCalledExactlyOnceWith(true)
+  tree = h.render(() => PromptCard({ view: withScreen, onAction, onScreen }))
+  expect(find(tree, 'prompt-screen')!.props['aria-pressed']).toBe(true)
+  expect(find(tree, 'prompt-take-notes')!.props.children).toBe('Record with screen')
+  find(tree, 'prompt-take-notes')!.props.onClick()
+  expect(onAction.mock.calls).toEqual([['take-notes'], ['take-notes-screen']])
+  find(tree, 'prompt-screen')!.props.onClick()
+  expect(onScreen).toHaveBeenLastCalledWith(false)
+  h.unmount()
+})
+
+it('with Screen Recording off the card says how to allow it, until the button is turned off; another card starts with it off', async () => {
+  const h = hooks(), onScreen = vi.fn(async (_on: boolean) => false)
+  vi.stubGlobal('window', { yogurt: { permissions: { open: vi.fn() } } })
+  let tree = h.render(() => PromptCard({ view: withScreen, onAction: vi.fn(), onScreen }))
+  expect(find(tree, 'prompt-screen-access')).toBeUndefined()
+  find(tree, 'prompt-screen')!.props.onClick()
+  await Promise.resolve(); await Promise.resolve()
+  tree = h.render(() => PromptCard({ view: withScreen, onAction: vi.fn(), onScreen }))
+  expect(find(tree, 'prompt-screen-access')).toBeDefined()
+  find(tree, 'prompt-screen-settings')!.props.onClick()
+  expect(window.yogurt.permissions.open).toHaveBeenCalledWith('systemAudio')
+  expect(find(h.render(() => PromptCard({ view: { ...withScreen, key: 'other' }, onAction: vi.fn(), onScreen })), 'prompt-screen-access')).toBeUndefined()
+  tree = h.render(() => PromptCard({ view: withScreen, onAction: vi.fn(), onScreen }))
+  find(tree, 'prompt-screen')!.props.onClick()
+  tree = h.render(() => PromptCard({ view: withScreen, onAction: vi.fn(), onScreen }))
+  expect(find(tree, 'prompt-screen-access')).toBeUndefined()
+  h.unmount()
+})
+
 it('a late initial IPC snapshot cannot overwrite the live in-place handoff', async () => {
   const h = hooks()
   let resolve!: (view: PromptView) => void, publish!: (view: PromptView) => void

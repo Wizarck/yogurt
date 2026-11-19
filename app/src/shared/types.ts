@@ -84,6 +84,8 @@ export type YogurtApi = {
     /** A reminder fits its content. The live call offer returns to its fixed width. */
     size(key: string, width?: number): void
     act(action: PromptAction, reminderKey?: string): void
+    /** the screen button turned on or off; false: Screen Recording is off (the Mac was asked) */
+    screen(on: boolean): Promise<boolean>
   }
   /** the small recording widget */
   widget: {

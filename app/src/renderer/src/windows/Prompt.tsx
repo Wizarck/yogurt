@@ -30,7 +30,7 @@ export function Prompt() {
     }
   }
   const act = (action: PromptAction) => window.yogurt.prompt.act(action, view.kind === 'reminder' ? view.key : undefined)
-  return <PromptCard ref={measure} view={view} onAction={act} />
+  return <PromptCard ref={measure} view={view} onAction={act} onScreen={on => window.yogurt.prompt.screen(on)} />
 }
 
 /** "in 3m" before the start, "Now" for the first three minutes, then "3m ago" until the reminder closes. */
@@ -56,18 +56,27 @@ function reminderWidth(card: HTMLElement): number {
   finally { sample.remove() }
 }
 
-export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction(action: PromptAction): void; ref?: Ref<HTMLDivElement> }) {
+/** onScreen: the screen button turned on or off; resolves false when Screen Recording is off (the Mac was asked) */
+export function PromptCard({ view, onAction, onScreen, ref }: { view: PromptView; onAction(action: PromptAction): void; onScreen?(on: boolean): Promise<boolean>; ref?: Ref<HTMLDivElement> }) {
   const [pinned, setPinned] = useState(false)
   const [now, setNow] = useState(Date.now)
-  // reading the call's window is chosen per call: off each time a card shows, so the choice is tied to the card's key
-  const [screenFor, setScreenFor] = useState<string | null>(null)
+  // reading the call's window is chosen per call: off each time a card shows, so the choice is tied to the card's key.
+  // blocked: Screen Recording is off, so the card says how to allow it (the call still records its sound)
+  const [choice, setChoice] = useState<{ key: string; blocked: boolean } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const action = useRef(onAction)
   action.current = onAction
   const start = view.kind === 'start', reminder = view.kind === 'reminder'
   const [fromReminder] = useState(reminder)
   const reminderKey = reminder ? view.key : undefined
-  const screen = view.kind === 'start' && !!view.screen && screenFor === view.key
+  const screen = view.kind === 'start' && !!view.screen && choice?.key === view.key
+  const blocked = screen && !!choice?.blocked
+  const toggleScreen = () => {
+    if (view.kind !== 'start') return
+    const key = view.key, on = !screen
+    setChoice(on ? { key, blocked: false } : null)
+    void onScreen?.(on).then(allowed => setChoice(c => on && !allowed && c?.key === key ? { key, blocked: true } : c), () => {})
+  }
   const pin = () => {
     clearTimeout(timer.current)
     setPinned(true)
@@ -114,7 +123,7 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
           <>
             {view.screen && (
               <button data-testid="prompt-screen" aria-pressed={screen} aria-label={t("Also read the call's screen")} title={t("Also read the call's screen")}
-                className="ghost-btn workspace-icon call-prompt-screen" onClick={() => setScreenFor(screen ? null : view.key)}>
+                className="ghost-btn workspace-icon call-prompt-screen" onClick={toggleScreen}>
                 <Monitor size={16} aria-hidden="true" />
               </button>
             )}
@@ -136,6 +145,13 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
       {!reminder && <ActionTooltip><button data-testid={start ? 'prompt-close' : 'prompt-dismiss-stop'} aria-label={t(start ? 'Not now' : 'Close')} className="ghost-btn workspace-icon" onClick={() => onAction('close')}>
         <X size={16} aria-hidden="true" />
       </button></ActionTooltip>}
+      {start && blocked && (
+        <div data-testid="prompt-screen-access" className="call-prompt-screen-access" role="status">
+          <p>{t('Allow screen recording for Yogurt, then reopen it when asked.')}</p>
+          {/* screen recording shares call audio's pane (Screen & System Audio Recording) */}
+          <button data-testid="prompt-screen-settings" className="workspace-button" onClick={() => void window.yogurt.permissions.open('systemAudio')}>{t('Open Settings')}</button>
+        </div>
+      )}
     </div>
   )
 }

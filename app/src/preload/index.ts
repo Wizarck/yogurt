@@ -62,6 +62,7 @@ const api: YogurtApi = {
       })
     },
     act: (a: PromptAction, reminderKey) => { void ipcRenderer.invoke('prompt:act', a, reminderKey) },
+    screen: (on: boolean) => ipcRenderer.invoke('prompt:screen', on),
   },
   widget: {
     state: () => ipcRenderer.invoke('widget:state'),
