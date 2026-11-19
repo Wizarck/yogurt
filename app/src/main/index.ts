@@ -34,8 +34,8 @@ import { isAppRoute } from '../shared/routes'
 import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -130,6 +130,7 @@ import { startArgs, startReason, type StartReason } from './startReason'
 import { quitCalledOff, quitting, recordingQuitGuard, started as startedAfterQuit } from './quitByUser'
 import { deleteRecording } from './deleteRecording'
 import { dueNow, isDue, retentionPatch, ruleOf, sweep } from './retention'
+import { readScreen } from './screenText'
 import { RETENTION_KINDS, retentionDays, type RetentionKind } from '../shared/retention'
 import { lastRecordedAt, AUDIO_SCHEME, audioExts, createAudioHandler, playbackFile, trackFile, hasRecordedAudio, type AudioExt } from './audio'
 import { helperDecode, wavDecode } from './asr/backfill'
@@ -1193,6 +1194,8 @@ app.whenReady().then(() => {
     root: join(userDataDir(), 'meetings'), store, window: () => win, exiting: () => allowQuit,
     recording: () => !!activeMeeting() || !!resumingId || finishing,
     prepared: id => {void savedTranscriptions.start(id)}, changed: () => win?.webContents.send('meetings:changed'),
+    ...(process.platform === 'darwin' ? { readScreen: (file: string, progress: (fraction: number) => void, signal: AbortSignal) => readScreen(audioHelperPath(), file, progress, signal) } : {}),
+    keepVideo: () => ruleOf(loadSettings(settingsFile), 'video')?.days !== 0,
   })
   // meetings the small whisper read while the bigger one downloaded (a language Parakeet doesn't cover on a new install)
   rereads = createRereads({
@@ -1654,8 +1657,11 @@ app.whenReady().then(() => {
   ipcMain.handle('meetings:empty-trash', () => emptyTrash({ store, remove: removeForGood }))
   // What Yogurt keeps (Settings): each rule runs at launch, twice a day with the Trash, and once picked
   const hasAudio = (id: string) => (['me', 'them'] as const).some((t) => !!trackFile(meetingDir(id), t, audioKinds))
+  const videos = (id: string) => { try { return readdirSync(meetingDir(id)).filter((f) => /^video\.(mov|mp4)$/.test(f)) } catch { return [] } }
+  const hasVideo = (id: string) => videos(id).length > 0
   const retain = () => void sweep({
-    store, settings: loadSettings(settingsFile), hasAudio,
+    store, settings: loadSettings(settingsFile), hasAudio, hasVideo,
+    removeVideo: (id) => { for (const f of videos(id)) rmSync(join(meetingDir(id), f), { force: true }) },
     removeAudio: (id) => removeRecording(id, () => false),
     removeTranscript: (id) => { store.deleteTranscript(id); indexer.forget(id); void indexer.schedule(); win?.webContents.send('meetings:changed'); win?.webContents.send('transcript:replaced', id) },
     trash: (id) => { if (id !== resumingId && !stopSavePending(id)) moveToTrash(id, { store, moved: meetingTrashed }) },
@@ -1664,7 +1670,7 @@ app.whenReady().then(() => {
   // how many meetings a rule would act on at once, for the confirmation before it is saved
   ipcMain.handle('retention:count', (_e, kind: unknown, days: unknown) => {
     const d = isKind(kind) ? retentionDays(kind, days) : null
-    return isKind(kind) && d != null ? dueNow({ store, hasAudio }, kind, { days: d }).length : 0
+    return isKind(kind) && d != null ? dueNow({ store, hasAudio, hasVideo }, kind, { days: d }).length : 0
   })
   ipcMain.handle('settings:retention', (_e, kind: unknown, days: unknown) => {
     if (!isKind(kind) || (days !== null && retentionDays(kind, days) == null)) return

@@ -56,7 +56,7 @@ describe('reading more through MCP', () => {
   it('gives the settings that shape notes', async () => {
     const { mcp } = setup()
     expect(await json(mcp, 'get_settings')).toEqual({ my_name: 'Sam Rivera', interface_language: 'en', spoken_language: 'en (English only)', summary_language: "each meeting's own language",
-      custom_words: ['Acme'], stop_recording_when_call_ends: true, delete_audio_after_days: 0, delete_transcripts_after_days: null, move_meetings_to_trash_after_days: 365,
+      custom_words: ['Acme'], stop_recording_when_call_ends: true, delete_audio_after_days: 0, delete_video_after_days: 7, delete_transcripts_after_days: null, move_meetings_to_trash_after_days: 365,
       live_transcript: true, transcription_timing: 'live', summary_timing: 'after-call' })
   })
   it('says when a transcript was deleted by a rule in Settings, not that nothing was transcribed', async () => {
@@ -89,7 +89,7 @@ describe('reading more through MCP', () => {
 describe('live_transcript: what is being said in the meeting recording now', () => {
   const live = (timing: 'live' | 'after-call' = 'live') => {
     let cur: NonNullable<ReturnType<ReturnType<typeof setup>['store']['meeting']>> | null = null
-    const settings = () => ({ myName: 'Sam Rivera', locale: 'en', spoken: 'en' as const, summaryLanguage: '', jargon: [], stopWhenCallEnds: true, retention: { audio: 0, transcript: null, meeting: null }, liveTranscript: timing === 'live', transcriptionTiming: timing, summaryTiming: 'after-call' as const })
+    const settings = () => ({ myName: 'Sam Rivera', locale: 'en', spoken: 'en' as const, summaryLanguage: '', jargon: [], stopWhenCallEnds: true, retention: { audio: 0, video: null, transcript: null, meeting: null }, liveTranscript: timing === 'live', transcriptionTiming: timing, summaryTiming: 'after-call' as const })
     const rig = setup({ app: { recording: () => cur, settings } })
     const m = rig.store.createMeeting({ title: 'Pricing sync', startedAt: Date.parse('2026-11-21T15:00:00Z'), endedAt: null, eventId: null, app: 'Zoom', attendees: [], state: 'recording' })
     rig.store.addSegments([

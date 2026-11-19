@@ -13,15 +13,15 @@ export function TranscriptionControl({state,onStop,summarizing=false,arriving=fa
     <Loader className="flex-none" size={14} />
     <SwapText text={t('Transcribing…')}/>
   </span>
-  const title=summarizing?t('Stop summarizing'):state==='preparing'?t('Cancel'):t('Stop transcription')
+  const title=summarizing?t('Stop summarizing'):state==='preparing'||state==='reading-screen'?t('Cancel'):t('Stop transcription')
   return <ActionTooltip visibleText=".swap-text"><button {...guard} className="ghost-btn note-resume-action meeting-status" data-processing="true" aria-busy="true" data-arriving={arriving || undefined} data-leaving={leaving || undefined} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid={summarizing?'summary-stop':'transcription-stop'} aria-label={title} onClick={onStop}>
     {state !== 'preparing' && <span className="meeting-progress" aria-hidden="true">
       <Loader size={14} />
-      <span className="swap-text">{summarizing ? t('Summarizing') : t('Transcribing')}</span>
+      <span className="swap-text">{summarizing ? t('Summarizing') : state === 'reading-screen' ? t('Reading the screen…') : t('Transcribing')}</span>
     </span>}
     <span className="meeting-stop" aria-hidden="true">
       <span className="summary-stop-square" />
-      <span className="swap-text">{state === 'preparing' ? t('Cancel') : t('Stop')}</span>
+      <span className="swap-text">{state === 'preparing' || state === 'reading-screen' ? t('Cancel') : t('Stop')}</span>
     </span>
   </button></ActionTooltip>
 }
