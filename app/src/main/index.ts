@@ -34,7 +34,7 @@ import { isAppRoute } from '../shared/routes'
 import { resumesNote } from '../shared/agendaNote'
 import { relaunchOptions, stripAppImageEnv } from './relaunch'
 import { capabilities, micListHelper, platformOf, supportedKinds } from '../shared/platform'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
+import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, safeStorage, screen, session, shell } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { spawn } from 'node:child_process'
@@ -1049,7 +1049,12 @@ app.whenReady().then(() => {
       const colored = { ...seg, speakerColor: speakerColor(seg.track, seg.speaker, []) }
       win?.webContents.send('transcript:segment', colored); sendWidgetTranscript('transcript:segment', colored)
     },
-    noAccess: () => tell({ t: 'warn', code: 'no-screen-access' }),
+    noAccess: () => {
+      tell({ t: 'warn', code: 'no-screen-access' })
+      // the helper's own request can't prompt (a child without a window): Yogurt asks, which shows the Mac's prompt
+      // and lists Yogurt under Screen & System Audio Recording
+      if (!isFake()) desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }).catch(() => {})
+    },
     start: (args) => {
       if (isFake()) return fakeScreenProc(args, () => fakeAccess.screen === 'granted')
       const child = spawn(audioHelperPath(), args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })

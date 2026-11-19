@@ -82,8 +82,9 @@ export class WidgetModel {
       else if (this.textHint === 'transcribe-failed') note = { tone: 'hint', text: t('Some lines are missing for now. Yogurt will fill them in from the recording after the meeting.'), ...passed }
       else if (this.textHint === 'no-speech-model') note = { tone: 'hint', text: t("The speech model isn't ready yet, so only audio is being saved."), ...passed }
       else if (this.textHint === 'falling-behind') note = { tone: 'hint', text: t('Yogurt is falling behind. Some lines may be missing.'), ...passed }
-      // the person chose to read the call's screen and it can't be: like the missing-audio hints, it stays until it is fixed
-      else if (this.textHint === 'no-screen-access') note = { tone: 'hint', text: t("Yogurt can't read the call's screen. Allow screen recording in System Settings.") }
+      // the person chose to read the call's screen and it can't be: a notice about the transcript like the others (allowing it
+      // now would make macOS reopen Yogurt mid-recording), with its Open Settings button when the recorder is pointed at
+      else if (this.textHint === 'no-screen-access') note = { tone: 'hint', code: 'no-screen-access', text: t("Yogurt can't read the call's screen. Allow screen recording in System Settings."), ...passed }
     }
     else if (this.savePending) note = { tone: 'hint', text: t('Recording stopped. Open Yogurt to finish saving.') }
     else if (this.micState === 'unconfirmed') note = { tone: 'hint', text: t('Mic mute couldn’t be confirmed.') }
