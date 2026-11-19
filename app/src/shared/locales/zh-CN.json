@@ -1175,5 +1175,12 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "在{settings}中，将地球仪键设为“不执行任何操作”。",
   "Keyboard settings": "键盘设置",
   "Turn on Yogurt": "开启 Yogurt",
-  "If it’s missing, drag the icon into the list.": "如果列表中没有 Yogurt，请将图标拖入列表。"
+  "If it’s missing, drag the icon into the list.": "如果列表中没有 Yogurt，请将图标拖入列表。",
+  "Edit or regenerate summary": "编辑或重新生成摘要",
+  "Edit summary": "编辑摘要",
+  "Edit using the transcript too": "编辑时也参考文字记录",
+  "Slower, and depends on the notes model: a long meeting may not fit it and is then read in parts.": "速度较慢，且取决于笔记模型：长会议可能超出模型容量，此时会分段读取。",
+  "Regenerate replaces your edits to the summary. Edit keeps them.": "“重新生成”会替换你对摘要的修改。“编辑”会保留这些修改。",
+  "Summary edited": "摘要已编辑",
+  "The summary changed since, so it wasn't undone.": "此后摘要又有更改，因此未撤销。"
 }

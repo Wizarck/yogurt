@@ -1232,5 +1232,12 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Sa {settings}, piliin ang “Do Nothing” para sa Globe key.",
   "Keyboard settings": "mga setting ng Keyboard",
   "Turn on Yogurt": "I-on ang Yogurt",
-  "If it’s missing, drag the icon into the list.": "Kung wala ito, i-drag ang icon sa listahan."
+  "If it’s missing, drag the icon into the list.": "Kung wala ito, i-drag ang icon sa listahan.",
+  "Edit or regenerate summary": "I-edit o gawin ulit ang buod",
+  "Edit summary": "I-edit ang buod",
+  "Edit using the transcript too": "I-edit gamit din ang transcript",
+  "Slower, and depends on the notes model: a long meeting may not fit it and is then read in parts.": "Mas mabagal, at nakadepende sa modelo ng mga tala: baka hindi magkasya ang mahabang meeting, kaya babasahin ito nang pira-piraso.",
+  "Regenerate replaces your edits to the summary. Edit keeps them.": "Papalitan ng “Buuin muli” ang mga edit mo sa buod. Pananatilihin ng “I-edit” ang mga ito.",
+  "Summary edited": "Na-edit ang buod",
+  "The summary changed since, so it wasn't undone.": "Nagbago na ang buod mula noon, kaya hindi ito na-undo."
 }

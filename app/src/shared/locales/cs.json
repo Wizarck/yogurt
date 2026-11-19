@@ -1312,5 +1312,12 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "V {settings} vyberte pro klávesu glóbu „Nedělat nic“.",
   "Keyboard settings": "nastavení klávesnice",
   "Turn on Yogurt": "Zapněte Yogurt",
-  "If it’s missing, drag the icon into the list.": "Pokud v seznamu chybí, přetáhněte do něj ikonu."
+  "If it’s missing, drag the icon into the list.": "Pokud v seznamu chybí, přetáhněte do něj ikonu.",
+  "Edit or regenerate summary": "Upravit nebo vytvořit souhrn znovu",
+  "Edit summary": "Upravit souhrn",
+  "Edit using the transcript too": "Při úpravě použít i přepis",
+  "Slower, and depends on the notes model: a long meeting may not fit it and is then read in parts.": "Pomalejší a závisí na modelu pro poznámky: dlouhá schůzka se do něj nemusí vejít a pak se čte po částech.",
+  "Regenerate replaces your edits to the summary. Edit keeps them.": "„Vygenerovat znovu“ nahradí vaše úpravy souhrnu. „Upravit“ je zachová.",
+  "Summary edited": "Souhrn upraven",
+  "The summary changed since, so it wasn't undone.": "Souhrn se mezitím změnil, takže úprava nebyla odvolána."
 }

@@ -39,7 +39,7 @@ function path(node: ReactNode, id: string): ReactElement<Record<string, any>>[] 
   return child && [node, ...child]
 }
 const mics = { choice: 'studio', using: 'Studio', defaultName: 'Built-in', devices: [{ id: 'studio', name: 'Studio' }] }
-const note = { recording: false, onRename() {}, onDelete() {}, generation: { label: 'Regenerate summary', reason: undefined }, hasSummary: true, edited: false, rewriteOpen: false, setRewriteOpen() {}, onWriteAgain() {} }
+const note = { recording: false, onRename() {}, onDelete() {}, generation: { label: 'Regenerate summary', reason: undefined }, hasSummary: true, edited: false, rewriteOpen: false, setRewriteOpen() {}, onWriteAgain() {}, hasTranscript: false, onEdit() {} }
 
 it('Auto keeps the saved selection and exposes its resolved microphone in a tooltip', () => {
   const tree = draw(() => MicMenu({ recording: true, compact: true, placement: 'below' }), [{ ...mics, choice: null }, 'keyboard', null])

@@ -3134,7 +3134,7 @@ it('gives icon-only controls across mounted screens styled labels matching their
   walk(renderer(() => FolderChoices({ value: { icon: 'folder', color: 'default' }, onChange() {}, disabled: false }))())
   walk(renderer(() => SettingsModal({ focus: 'dictionary', revision: 0, go() {}, onClose() {} }))())
   walk(AnnouncementCard({ item: { id: 'feature', title: 'Dictation', body: 'Try dictation', action: 'Play', layout: 'media', open() {}, dismiss() {} }, dismiss() {} }))
-  walk(renderer(() => RegenerateForm({ active: true, edited: false, disabled: false, hasSummary: true, onClose() {}, onSubmit() {} }))())
+  walk(renderer(() => RegenerateForm({ active: true, edited: false, disabled: false, hasSummary: true, hasTranscript: false, onClose() {}, onSubmit() {}, onEdit() {} }))())
   walk(renderer(() => SpokenPicker({ state: ['en', () => {}] }))())
   const ask = mentionComposer(true)
   walk(renderer(() => AskConversation({ id: ask.initial.id, initial: ask.initial, panel: true, onSelect() {}, onDeleted() {}, onSource() {}, onClose() {}, onExpand() {} }))())

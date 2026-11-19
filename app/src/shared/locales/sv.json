@@ -1253,5 +1253,12 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Välj ”Gör ingenting” för globtangenten i {settings}.",
   "Keyboard settings": "tangentbordsinställningarna",
   "Turn on Yogurt": "Slå på Yogurt",
-  "If it’s missing, drag the icon into the list.": "Om Yogurt saknas drar du ikonen till listan."
+  "If it’s missing, drag the icon into the list.": "Om Yogurt saknas drar du ikonen till listan.",
+  "Edit or regenerate summary": "Redigera eller skapa sammanfattningen igen",
+  "Edit summary": "Redigera sammanfattning",
+  "Edit using the transcript too": "Använd även transkriptionen vid redigering",
+  "Slower, and depends on the notes model: a long meeting may not fit it and is then read in parts.": "Långsammare och beror på anteckningsmodellen: ett långt möte kanske inte får plats och läses då i delar.",
+  "Regenerate replaces your edits to the summary. Edit keeps them.": "”Skapa igen” ersätter dina ändringar i sammanfattningen. ”Redigera” behåller dem.",
+  "Summary edited": "Sammanfattning redigerad",
+  "The summary changed since, so it wasn't undone.": "Sammanfattningen har ändrats sedan dess, så redigeringen ångrades inte."
 }

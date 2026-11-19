@@ -1271,5 +1271,12 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "Dans les {settings}, choisissez « Ne rien faire » pour la touche Globe.",
   "Keyboard settings": "réglages du clavier",
   "Turn on Yogurt": "Activez Yogurt",
-  "If it’s missing, drag the icon into the list.": "Si Yogurt n’apparaît pas, faites glisser son icône dans la liste."
+  "If it’s missing, drag the icon into the list.": "Si Yogurt n’apparaît pas, faites glisser son icône dans la liste.",
+  "Edit or regenerate summary": "Modifier ou régénérer le résumé",
+  "Edit summary": "Modifier le résumé",
+  "Edit using the transcript too": "Modifier en utilisant aussi la transcription",
+  "Slower, and depends on the notes model: a long meeting may not fit it and is then read in parts.": "Plus lent, et dépend du modèle de notes : une longue réunion peut ne pas y tenir et est alors lue par parties.",
+  "Regenerate replaces your edits to the summary. Edit keeps them.": "« Régénérer » remplace vos modifications du résumé. « Modifier » les conserve.",
+  "Summary edited": "Résumé modifié",
+  "The summary changed since, so it wasn't undone.": "Le résumé a été modifié depuis, la modification n’a donc pas été annulée."
 }

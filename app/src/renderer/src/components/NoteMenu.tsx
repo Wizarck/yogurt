@@ -15,13 +15,13 @@ export function summaryAction({ hasSummary, hasContent, recording, busy, downloa
 }) {
   if (trashed || (!hasSummary && !hasContent)) return undefined
   return {
-    label: hasSummary ? t('Regenerate summary') : t('Generate summary'),
+    label: hasSummary ? t('Edit or regenerate summary') : t('Generate summary'),
     reason: recording ? t('Available after recording') : downloading ? t('Waiting for Yogurt AI to download') : busy ? summaryActivityLabel('summarizing') : undefined,
   }
 }
 
 /** The note's actions share one menu and one anchor for folders and generation. */
-export function NoteMenu({ recordingActions, transcription, recording, savePending, onRename, onDelete, folders, trashed, generation, hasSummary, edited, rewriteOpen, setRewriteOpen, onWriteAgain }: {
+export function NoteMenu({ recordingActions, transcription, recording, savePending, onRename, onDelete, folders, trashed, generation, hasSummary, hasTranscript, edited, rewriteOpen, setRewriteOpen, onWriteAgain, onEdit }: {
   recordingActions?: RecordingMenuActions
   transcription?: {reason?:string;run:()=>void}
   recording: boolean; savePending?: boolean; onRename: () => void; onDelete: () => void; folders?: (close: () => void) => ReactNode
@@ -29,6 +29,8 @@ export function NoteMenu({ recordingActions, transcription, recording, savePendi
   trashed?: boolean
   generation: ReturnType<typeof summaryAction>; hasSummary: boolean; edited: boolean
   rewriteOpen: boolean; setRewriteOpen: (open: boolean) => void; onWriteAgain: (note: string) => void
+  /** "Edit summary": the note applied to the summary as it is now */
+  hasTranscript: boolean; onEdit: (note: string, withTranscript: boolean) => void
 }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   const presence = usePopoverPresence(rewriteOpen && generation ? 'rewrite' : open)
@@ -66,11 +68,12 @@ export function NoteMenu({ recordingActions, transcription, recording, savePendi
         onClick={(e) => { if (rewriteOpen) close(); else setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard') }} className="ghost-btn workspace-icon"><Ellipsis size={17} aria-hidden="true" /></button></ActionTooltip>
       {presence.value === 'rewrite' ? (
         <PopupLayer anchor={button}>
-        <div ref={mountMenu} key="rewrite" role="dialog" data-testid="note-regenerate" aria-label={hasSummary ? t('Regenerate summary') : t('Generate summary')}
+        <div ref={mountMenu} key="rewrite" role="dialog" data-testid="note-regenerate" aria-label={hasSummary ? t('Edit or regenerate summary') : t('Generate summary')}
           aria-describedby={edited ? 'note-rewrite-description' : undefined} {...presence.props} data-anchor="end"
           className="menu-entry summary-regenerate" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } }}>
-          <RegenerateForm active={rewriteOpen} hasSummary={hasSummary} edited={edited} disabled={!generation || !!generation.reason}
-            onClose={close} onSubmit={(note) => { if (!generation || generation.reason) return; close(); onWriteAgain(note) }} />
+          <RegenerateForm active={rewriteOpen} hasSummary={hasSummary} hasTranscript={hasTranscript} edited={edited} disabled={!generation || !!generation.reason}
+            onClose={close} onSubmit={(note) => { if (!generation || generation.reason) return; close(); onWriteAgain(note) }}
+            onEdit={(note, withTranscript) => { if (!generation || generation.reason) return; close(); onEdit(note, withTranscript) }} />
         </div>
         </PopupLayer>
       ) : presence.value && (

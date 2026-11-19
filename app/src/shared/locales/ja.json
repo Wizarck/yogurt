@@ -1175,5 +1175,12 @@
   "In {settings}, set the Globe key to “Do Nothing”.": "{settings}で地球儀キーを「何もしない」に設定してください。",
   "Keyboard settings": "キーボード設定",
   "Turn on Yogurt": "Yogurtをオンにする",
-  "If it’s missing, drag the icon into the list.": "表示されない場合は、アイコンをリストにドラッグしてください。"
+  "If it’s missing, drag the icon into the list.": "表示されない場合は、アイコンをリストにドラッグしてください。",
+  "Edit or regenerate summary": "要約を編集または作り直す",
+  "Edit summary": "要約を編集",
+  "Edit using the transcript too": "文字起こしも使って編集",
+  "Slower, and depends on the notes model: a long meeting may not fit it and is then read in parts.": "時間がかかり、ノート用モデルに左右されます。長いミーティングは収まらない場合があり、その際は分割して読み込みます。",
+  "Regenerate replaces your edits to the summary. Edit keeps them.": "「再生成」は要約に加えた編集を置き換えます。「編集」は残します。",
+  "Summary edited": "要約を編集しました",
+  "The summary changed since, so it wasn't undone.": "その後に要約が変更されたため、取り消せませんでした。"
 }
