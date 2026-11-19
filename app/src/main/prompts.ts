@@ -10,7 +10,7 @@ import { floatingType, floatOverFullScreen } from './float'
 import { activeMeeting, onMeetingStop } from './meeting'
 
 const BACKGROUND = process.env.YOGURT_BACKGROUND === '1'
-const ACTIONS: readonly string[] = ['join-record', 'take-notes', 'close', 'stop', 'keep-going'] satisfies PromptAction[]
+const ACTIONS: readonly string[] = ['join-record', 'take-notes', 'take-notes-screen', 'close', 'stop', 'keep-going'] satisfies PromptAction[]
 const CARD_WIDTH = 381, MIN_REMINDER = 380, MAX_REMINDER = 520
 const FRAME_WAIT_MS = 300
 
@@ -49,7 +49,10 @@ function createCard(kind: PromptView['kind'], os = 'darwin'): BrowserWindow {
 export function createPrompts(d: {
   /** the call-ended notice notifies only while Yogurt is away; every other prompt is the card alone */
   windowVisible(): boolean
-  takeNotes(p: Prompt): void
+  /** screen: the person chose to read the call's window too */
+  takeNotes(p: Prompt, screen: boolean): void
+  /** can the card offer to read this call's window? (a Mac) */
+  screen?(p: Prompt): boolean
   stop(meetingId: string): void
   dismissed(key: string): void
   keepGoing(): void
@@ -84,12 +87,12 @@ export function createPrompts(d: {
   const act = (action: PromptAction) => {
     const v = view, p = prompt, join = joinRecord
     if (!v || action !== 'close' && !(v.kind === 'reminder' ? action === 'join-record'
-      : v.kind === 'start' ? action === 'take-notes' : action === 'stop' || action === 'keep-going')) return
+      : v.kind === 'start' ? action === 'take-notes' || action === 'take-notes-screen' : action === 'stop' || action === 'keep-going')) return
     close()
     if (v.kind === 'reminder') {
       if (action === 'join-record') join?.()
     } else if (v.kind === 'start') {
-      if (action === 'take-notes' && p) d.takeNotes(p)
+      if ((action === 'take-notes' || action === 'take-notes-screen') && p) d.takeNotes(p, action === 'take-notes-screen' && !!v.screen)
       else d.dismissed(v.key)
     } else if (activeMeeting()?.id === v.meetingId) {
       if (action === 'stop') d.stop(v.meetingId)
@@ -172,7 +175,7 @@ export function createPrompts(d: {
   const offer = (p: Prompt) => {
     if (view?.kind === 'start' && view.key === p.key) return
     prompt = p; joinRecord = null
-    show({ kind: 'start', key: p.key, app: p.app, title: p.title })
+    show({ kind: 'start', key: p.key, app: p.app, title: p.title, ...(p.screen && d.screen?.(p) ? { screen: true } : {}) })
   }
   return {
     remind(event: CalEvent, accept: () => void) {

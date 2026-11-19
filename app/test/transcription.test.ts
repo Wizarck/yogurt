@@ -2,7 +2,7 @@ import { asrFor, type Installed } from '../src/main/setup'
 import { existsSync } from 'node:fs'
 import { activeMeeting, getMeeting, initMeetings, onMeetingStart, onMeetingStop, onMeetingStopSaved, startMeeting, stopMeeting } from '../src/main/meeting'
 import { createSavedTranscriptions } from '../src/main/savedTranscription'
-import { AUDIO_SPEAKER } from '../src/shared/audioUpload'
+import { AUDIO_SPEAKER, SCREEN_SPEAKER } from '../src/shared/audioUpload'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -645,6 +645,25 @@ describe('when whisper cannot keep up', () => {
     expect(store.segments(m.id, { hidden: true }).map((x) => `${x.track}@${x.startMs}`).sort()).toEqual(['me@500', 'me@8000', 'them@500'])
     expect(store.meeting(m.id)?.transcriptionState).toBe('queued')
     expect(refreshed).toContain(m.id)
+    errors.mockRestore(); restore()
+  })
+
+  it("a line read from the call's screen after such a chunk stays: the recording cannot read it again", async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const restore = quietly()
+    const r = rig('transcription-first', { holdMs: 0, transcriber: async (c) => { if (c.track === 'them' && c.startMs === 4000) throw new Error('boom'); return says(c) } })
+    const m = meeting()
+    r.begin(m)
+    r.procs[0].say('them', 500); r.procs[0].say('me', 500)
+    await tick()
+    r.procs[0].say('them', 4000)
+    await tick()
+    store.addSegments([{ meetingId: m.id, track: 'them', startMs: 5000, endMs: 5000, text: 'Q3 roadmap', speaker: SCREEN_SPEAKER }])
+    r.procs[0].say('them', 8000); r.procs[0].say('me', 8000)
+    await tick()
+    await r.stop(m)
+    expect(store.segments(m.id, { hidden: true }).map((x) => `${x.track}@${x.startMs}`).sort()).toEqual(['me@500', 'me@8000', 'them@500', 'them@5000'])
+    expect(store.segments(m.id).find((x) => x.startMs === 5000)?.speaker).toBe(SCREEN_SPEAKER)
     errors.mockRestore(); restore()
   })
 

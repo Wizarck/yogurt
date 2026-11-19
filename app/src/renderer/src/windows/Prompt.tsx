@@ -1,6 +1,6 @@
 import { ActionTooltip } from '../components/ActionTooltip'
 import { useEffect, useRef, useState, type Ref } from 'react'
-import { X } from '../components/Icons'
+import { Monitor, X } from '../components/Icons'
 import type { PromptAction, PromptView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { eventTimeRange } from '../../../shared/dates'
@@ -59,12 +59,15 @@ function reminderWidth(card: HTMLElement): number {
 export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction(action: PromptAction): void; ref?: Ref<HTMLDivElement> }) {
   const [pinned, setPinned] = useState(false)
   const [now, setNow] = useState(Date.now)
+  // reading the call's window is chosen per call: off each time a card shows, so the choice is tied to the card's key
+  const [screenFor, setScreenFor] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const action = useRef(onAction)
   action.current = onAction
   const start = view.kind === 'start', reminder = view.kind === 'reminder'
   const [fromReminder] = useState(reminder)
   const reminderKey = reminder ? view.key : undefined
+  const screen = view.kind === 'start' && !!view.screen && screenFor === view.key
   const pin = () => {
     clearTimeout(timer.current)
     setPinned(true)
@@ -108,9 +111,17 @@ export function PromptCard({ view, onAction, ref }: { view: PromptView; onAction
             {t('Not now')}
           </button>
         </> : start ? (
-          <button data-testid="prompt-take-notes" className="workspace-button" onClick={() => onAction('take-notes')}>
-            {t('Start recording')}
-          </button>
+          <>
+            {view.screen && (
+              <button data-testid="prompt-screen" aria-pressed={screen} aria-label={t("Also read the call's screen")} title={t("Also read the call's screen")}
+                className="ghost-btn workspace-icon call-prompt-screen" onClick={() => setScreenFor(screen ? null : view.key)}>
+                <Monitor size={16} aria-hidden="true" />
+              </button>
+            )}
+            <button data-testid="prompt-take-notes" className="workspace-button" onClick={() => onAction(screen ? 'take-notes-screen' : 'take-notes')}>
+              {screen ? t('Record with screen') : t('Start recording')}
+            </button>
+          </>
         ) : (
           <>
             <button data-testid="prompt-keep-going" className="workspace-button" onClick={() => onAction('keep-going')}>
