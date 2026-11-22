@@ -439,7 +439,9 @@ function Ready({ state, back, finish }: { state: SetupState; back?: () => void; 
   )
   const retry = <button data-testid="setup-retry" data-primary className="ob-button primary no-drag" onClick={() => void window.yogurt.setup.retry()}>{t('Try again')}</button>
   const art = <ReadyArt fraction={state.fraction} paused={error} onShown={setShown} />
-  if (error) return <Page testId="setup-ready" back={back} title={t("Couldn't finish setting up")} text={state.message ?? ''} textTestId="setup-error" art={art} actions={retry} />
+  if (error) return <Page testId="setup-ready" back={back} title={t("Couldn't finish setting up")} text={state.message ?? ''} textTestId="setup-error" art={art}
+    note={state.notesSkippable ? <p data-testid="setup-skip-local-text" className="ob-note-line">{t('You can still record and transcribe here, and have your own server or an AI app write the summaries (Settings → AI models).')}</p> : undefined}
+    actions={state.notesSkippable ? <button data-testid="setup-skip-local" data-primary className="ob-button primary no-drag" onClick={() => void window.yogurt.setup.skipLocal()}>{t('Continue without Yogurt AI')}</button> : retry} />
   if (!finish) return <Page testId="setup-ready" title={c.title} text={c.text} art={art} actions={progress} />
   return (
     <Page testId="setup-ready" back={back} art={art} title={ready ? t('All set') : c.title}

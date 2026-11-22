@@ -17,7 +17,8 @@ import { resumesNote } from '../../../shared/agendaNote'
 import { rememberScrollPositions, useScrollMemory } from '../useScrollMemory'
 import { RotateCcw, Trash2, X, FileText, Loader } from '../components/Icons'
 import { attendeeMembership } from '../../../shared/people'
-import type { MeetingView, NoteSaveResult, NoteSide, NoteView, SetupState } from '../../../shared/types'
+import type { MeetingView, NoteSaveResult, NoteSide, NoteView, SetupState, WidgetView } from '../../../shared/types'
+import type { Provider } from '../../../shared/ai'
 import { t } from '../../../shared/i18n'
 import { osWords } from '../keys'
 import { Modal, ModalClose } from '../components/Modal'
@@ -109,6 +110,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const [notes, setNotes] = useState<NoteView>()
   const [hasTranscript, setHasTranscript] = useState(false)
   const [setup, setSetup] = useState<SetupState>()
+  // Yogurt AI not on this computer: what writes summaries instead (nothing, while that is still this computer)
+  const [notesAi, setNotesAi] = useState<Provider>()
   useEffect(() => {
     let active = true, revision = 0
     setHasTranscript(false)
@@ -130,6 +133,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     void window.yogurt.setup.state().then(state => { if (active && !received) setSetup(state) })
     return () => { active = false; off() }
   }, [])
+  useEffect(() => { if (setup?.localNotesOff) void window.yogurt.ai.status().then((a) => setNotesAi(a.tasks.notes)).catch(() => {}) }, [setup?.localNotesOff])
   const [viewState, setView] = useState<'mine' | 'enhanced'>(() => readingViews.get(id)?.view ?? 'mine')
   const [finishRequested, requestFinish] = useState(false)
   const reducedMotion = useReducedMotion()
@@ -426,7 +430,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     } catch {toasts.add({ type: 'error',title:t("Yogurt couldn't transcribe this file.")});return false}
   }
   const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing||finishingTranscript?t('Transcribing…'):summarizing?summaryLabel ?? t('Transcribing…'):!hasAudio?t('Audio is unavailable.'):undefined
-  const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
+  const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed, noModel: !!setup?.localNotesOff && notesAi === 'local' })
   if (generation && modelWaiting) generation.reason = summaryLabel
   if(generation&&(transcribing||finishingTranscript))generation.reason=t('Transcribing…')
   const requestRewrite = () => {
