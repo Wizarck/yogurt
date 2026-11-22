@@ -326,6 +326,12 @@ const api: YogurtApi = {
     onListen: (fn) => { const on = () => fn(true), off = () => fn(false); ipcRenderer.on('dictation:listen', on); ipcRenderer.on('dictation:stop-listening', off); ipcRenderer.send('dictation:ready'); return () => { ipcRenderer.off('dictation:listen', on); ipcRenderer.off('dictation:stop-listening', off) } },
     onHistory: (fn) => { const f = () => fn(); ipcRenderer.on('dictation:history-changed', f); return () => { ipcRenderer.off('dictation:history-changed', f) } },
   },
+  ai: {
+    status: () => ipcRenderer.invoke('ai:status'),
+    setTask: (task, provider) => ipcRenderer.invoke('ai:set-task', task, provider),
+    setServer: (server) => ipcRenderer.invoke('ai:set-server', server),
+    serverModels: (server) => ipcRenderer.invoke('ai:server-models', server),
+  },
   mcp: {
     status: () => ipcRenderer.invoke('mcp:status'),
     set: (on) => ipcRenderer.invoke('mcp:set', on),

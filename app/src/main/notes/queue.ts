@@ -57,8 +57,8 @@ export function createQueue(o: {
   /** nothing to do for IDLE_UNLOAD_MS with nothing recording, or a recording started on a small Mac: the model can go */
   onIdle?: () => void | Promise<void>
   idleMs?: number
-  /** a notes model is on the Mac (first run: not until its download lands); nothing runs before */
-  modelReady?: () => boolean
+  /** a model can take this kind of job: a notes model is on the Mac (first run: not until its download lands), or another one is chosen for it (Settings → AI models) */
+  modelReady?: (kind: JobKind) => boolean
   /** someone is dictating: model work waits, so the dictation reads at once (and on a small Mac has the memory) */
   dictating?: () => boolean
 }) {
@@ -85,7 +85,7 @@ export function createQueue(o: {
   const allowed = (kind: JobKind) => {
     if (o.dictating?.()) return false
     if (o.smallMac && releasing) return false
-    if (kind !== 'voices' && o.modelReady && !o.modelReady()) return false
+    if (kind !== 'voices' && o.modelReady && !o.modelReady(kind)) return false
     if ((kind === 'index' || kind === 'folder' || kind === 'gist') && o.recording()) return false
     if (kind === 'readahead' && !o.smallMac && backlog() > READ_BACKLOG_MS) return false
     if (o.smallMac) return !o.recording()
@@ -126,7 +126,7 @@ export function createQueue(o: {
     if (i === -1) i = waiting.findIndex((e) => e.kind === 'gist' && allowed(e.kind))
     if (i === -1) {
       if (!waiting.length) armIdle()
-      else if (o.modelReady && !o.modelReady() && !saidWait) { saidWait = true; console.info('NOTES', 'waiting for the notes model to finish downloading') }
+      else if (o.modelReady && waiting.some((e) => !o.modelReady!(e.kind)) && !saidWait) { saidWait = true; console.info('NOTES', 'waiting for the notes model to finish downloading') }
       watching(); return
     }
     disarmIdle()

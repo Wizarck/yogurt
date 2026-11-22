@@ -32,6 +32,7 @@ import { SettingsToggle } from '../components/SettingsToggle'
 import { VoiceModelStatus } from '../components/VoiceModelStatus'
 import { CalendarSettings } from '../components/CalendarSettings'
 import { PhoneSettings } from '../components/PhoneSettings'
+import { AiModels } from '../components/AiModels'
 import { supportedKinds } from '../../../shared/platform'
 import { Swap, SwapText } from '../components/Swap'
 import { spokenLanguageName } from '../../../shared/spoken'
@@ -245,6 +246,7 @@ export function Settings({ revision = 0, indexing = false, focus }: { revision?:
             </div>
             <NotesModel reveal={focus === 'notes-model'} />
           </div>
+          <AiModels />
         </>)}
         {detailPage('dictation', 'dictation-options', t('Dictation options'), () => <DictationSettings page="options" />)}
         {detailPage('connections', 'calendars', t('Calendars'), () => window.yogurt.capabilities.calendar && <CalendarSettings heading={false} connect={focus === 'calendar'} access={perms?.calendar} onAccessChanged={reload} />)}
