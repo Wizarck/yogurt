@@ -1312,6 +1312,9 @@ if args.count >= 2, args[1] == "screen-live" {
   let hint = (argValue("--title") ?? "").lowercased(), browser = args.contains("--browser")
   let frames = argValue("--frames").map { URL(fileURLWithPath: $0, isDirectory: true) }
   guard CGPreflightScreenCaptureAccess() else { _ = CGRequestScreenCaptureAccess(); emitLine(["access": false]); exit(0) }
+  // this helper has no window-server connection until a CoreGraphics call makes one, and SCContentFilter aborts without it
+  // ("Assertion failed: (did_initialize), function CGS_REQUIRE_INIT": every start of the reader crashed on a real call)
+  _ = CGMainDisplayID()
   if let frames { try? FileManager.default.createDirectory(at: frames, withIntermediateDirectories: true) }
   let clock = NSLock()
   var base = Double(argValue("--start-ms") ?? "") ?? 0, since: Date? = Date()
