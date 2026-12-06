@@ -22,7 +22,7 @@ import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
 import { LOCALES, language, t } from '../../../shared/i18n'
 import { keys, onMac, osWords } from '../keys'
-import { presetCopy, presetsToOffer, type AppPreset } from '../aiAppPresets'
+import { presetCopy, presetsFor, type AppPreset } from '../aiAppPresets'
 import { applyLanguage } from '../i18n'
 import { flushOpenNotes } from '../noteAutosave'
 import { Dictionary } from '../components/Dictionary'
@@ -732,7 +732,8 @@ function CopyButton({ text, testId, label }: { text: string | (() => Promise<str
 function AiApps({ heading = true, summary = false }: { heading?: boolean; summary?: boolean } = {}) {
   const [status, setStatus] = useState<McpStatus | null>()
   const [name, setName] = useState('')
-  const [added, setAdded] = useState<{ name: string; setup: string; key: string; preset?: AppPreset; copy: string }>()
+  /** the app added last: its row says what to do next */
+  const [added, setAdded] = useState<{ name: string; preset?: AppPreset }>()
   useEffect(() => {
     void window.yogurt.mcp.status().then(setStatus, () => setStatus(null))
     return window.yogurt.mcp.onClients((clients) => setStatus((s) => s && { ...s, clients }))
@@ -755,7 +756,7 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
     if (label) void change.save(async () => {
       const r = await window.yogurt.mcp.add(label)
       setStatus(s => s && { ...s, apps: r.status.apps })
-      if (r.setup && r.key) { setAdded({ name: label, setup: r.setup, key: r.key, copy: r.setup }); setName('') }
+      if (r.setup && r.key) { setAdded({ name: label }); setName('') }
     }, 'ai-apps-app-retry')
   }
   /** an app from the list: added, and what it needs is already on the clipboard */
@@ -765,9 +766,9 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
       setStatus(s => s && { ...s, apps: r.status.apps })
       if (!r.setup || !r.key) return
       const copy = presetCopy(preset, { key: r.key, setup: r.setup, command: status.command })
-      // if the clipboard refuses, the banner's Copy button is still there
+      // if the clipboard refuses, the row's copy button is still there
       void navigator.clipboard.writeText(copy).catch(() => undefined)
-      setAdded({ name: preset.name, setup: r.setup, key: r.key, preset, copy })
+      setAdded({ name: preset.name, preset })
     }, 'ai-apps-app-retry')
   }
   const remove = (a: { id: string; name: string }) => change.save(async () => {
@@ -780,6 +781,11 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
   const keys = !!status?.requiresKey
   if (summary) return <SettingsDetailLink section="connections" detail="ai-apps" label={t('AI apps')} description={t('Choose how AI apps can use your meetings.')}
     value={status === null ? t('Unavailable') : status && (on ? t('On') : t('Off'))} />
+  // one row per known app, in place: Connect, or its copy buttons once added; then the apps added by name
+  const apps = keys && status ? status.apps : []
+  const offered = keys ? presetsFor(onMac()) : []
+  const presetsRows = offered.map((preset) => ({ preset, app: apps.find((a) => a.name === preset.name) }))
+  const others = apps.filter((a) => !offered.some((p) => p.name === a.name))
   return (
     <>
       {heading && <h2 className="settings-section-heading">{t('AI apps')}</h2>}
@@ -815,68 +821,83 @@ function AiApps({ heading = true, summary = false }: { heading?: boolean; summar
               <span className="settings-toggle-knob" />
             </SettingsToggle>
           </div>
-          <div className="settings-row">
+          {!keys && <div className="settings-row">
             <div className="settings-row-copy">
-              <span className="settings-label">{t('MCP command')}</span>
-              <SettingsInfo>{keys ? t('Add each app here, then paste its setup into the app as a local MCP server.') : t('Copy this command and add it as a local MCP server in your AI app.')}</SettingsInfo>
-              {keys && <SettingsInfo>{t('Raycast, Obsidian and other apps with a key field take just the key.')}</SettingsInfo>}
-              <div className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
-                <input data-testid="ai-apps-command" data-settings-item aria-label={t('MCP command')} dir="ltr" readOnly value={status.command} className="min-w-0 flex-1 bg-transparent px-2 font-mono text-[12px] text-muted" />
-                <CopyButton testId="ai-apps-copy" text={status.command} />
-              </div>
-              {keys && <>
-                <p className="settings-label mt-4">{t('Connect an app')}</p>
-                <div data-testid="ai-apps-presets" className="mt-2 flex flex-wrap gap-2">
-                  {presetsToOffer(status.apps, onMac()).map((p) => (
-                    <button key={p.name} data-testid="ai-apps-preset" disabled={change.busy('ai-apps-app-retry')} onClick={() => connect(p)} className="workspace-button shrink-0">{p.name}</button>
-                  ))}
+              {!keys && <>
+                <span className="settings-label">{t('MCP command')}</span>
+                <SettingsInfo>{t('Copy this command and add it as a local MCP server in your AI app.')}</SettingsInfo>
+                <div className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
+                  <input data-testid="ai-apps-command" data-settings-item aria-label={t('MCP command')} dir="ltr" readOnly value={status.command} className="min-w-0 flex-1 bg-transparent px-2 font-mono text-[12px] text-muted" />
+                  <CopyButton testId="ai-apps-copy" text={status.command} />
                 </div>
-                {added?.preset && <div data-testid="ai-apps-added" className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
-                  <p dir="auto" className="min-w-0 flex-1 px-2 text-[12px] leading-[18px] text-muted">{added.preset.copies === 'key'
-                    ? t('Copied the key for {name}. Paste it in {where}.', { name: added.name, where: added.preset.where })
-                    : added.preset.copies === 'setup'
-                      ? t('Copied the setup for {name}. Paste it into {name}’s MCP settings, then restart it.', { name: added.name })
-                      : t('Copied the command for {name}. Run it in a terminal, then restart {name}.', { name: added.name })}</p>
-                  <CopyButton testId="ai-apps-added-copy" text={added.copy} />
-                </div>}
-                <ul data-testid="ai-apps-list" aria-label={t('Only apps added here')} className="mt-3 flex flex-col gap-1.5">
-                  {status.apps.length === 0 && <li data-testid="ai-apps-empty" className="text-[12px] leading-[18px] text-muted">{t('No apps added yet.')}</li>}
-                  {status.apps.map((a) => (
-                    <li key={a.id} data-testid="ai-apps-app" className="flex min-w-0 items-center gap-2">
-                      <span data-testid="ai-apps-app-name" dir="auto" className="min-w-0 flex-1 truncate text-[13px]">{a.name}</span>
-                      <CopyButton testId="ai-apps-app-setup" label={t('Copy setup')} text={() => window.yogurt.mcp.setup(a.id)} />
-                      <CopyButton testId="ai-apps-app-key" label={t('Copy key')} text={() => window.yogurt.mcp.key(a.id)} />
-                      <button data-testid="ai-apps-app-remove" aria-label={t('Remove {name}', { name: a.name })} disabled={change.busy('ai-apps-app-retry')} onClick={() => remove(a)} className="workspace-button shrink-0">
-                        <X size={14} aria-hidden="true" className="text-muted" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <p className="settings-label mt-4">{t('Another app')}</p>
-                <ol className="mt-2 list-decimal ps-5 text-[12px] leading-[18px] text-muted">
-                  <li>{t('Name it and press Add an app.')}</li>
-                  <li>{t('Copy its setup, or just its key if the app has a field for it.')}</li>
-                  <li>{t('Paste it into the app as a local MCP server.')}</li>
-                </ol>
-                <div className="mt-3 flex min-w-0 items-center gap-2">
-                  <input data-testid="ai-apps-name" data-settings-item aria-label={t('App name')} placeholder={t('App name')} value={name} maxLength={60} autoComplete="off" spellCheck={false}
-                    onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add() }} className="settings-name-field min-w-0 flex-1" />
-                  <button data-testid="ai-apps-add" onClick={add} disabled={!name.trim() || change.busy('ai-apps-app-retry')} className="workspace-button shrink-0">{t('Add an app')}</button>
-                </div>
-                {added && !added.preset && <div data-testid="ai-apps-added" className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-line bg-bg p-1.5">
-                  <p dir="auto" className="min-w-0 flex-1 px-2 text-[12px] leading-[18px] text-muted">{t('Paste this setup into {name}. It holds the app’s key, so keep it private.', { name: added.name })}</p>
-                  <CopyButton testId="ai-apps-added-copy" label={t('Copy setup')} text={added.setup} />
-                  <CopyButton testId="ai-apps-added-key" label={t('Copy key')} text={added.key} />
-                </div>}
               </>}
             </div>
-          </div>
+          </div>}
         </>}
         {on && status && [...new Set(status.clients)].map(client => <div className="settings-row" data-testid="ai-apps-clients" aria-live="polite" key={client}>
             <span className="settings-label settings-row-copy" data-settings-item>{client}</span>
             <span className="settings-row-status settings-description">{t('Connected')}</span>
         </div>)}
       </div></LoadingContent>
+      {on && keys && status && <>
+        <h2 className="settings-section-heading">{t('Connect an app')}</h2>
+        <div data-testid="ai-apps-connect" className="settings-group">
+          {presetsRows.map(({ preset, app }) => app ? (
+            <div key={preset.name} data-testid="ai-apps-app" className="settings-row">
+              <div className="settings-row-copy">
+                <p data-testid="ai-apps-app-name" dir="auto" className="settings-label">{preset.name}</p>
+                {added?.name === preset.name && added.preset && <p data-testid="ai-apps-added" className="settings-description">{added.preset.copies === 'key'
+                  ? t('Copied the key for {name}. Paste it in {where}.', { name: preset.name, where: added.preset.where })
+                  : added.preset.copies === 'setup'
+                    ? t('Copied the setup for {name}. Paste it into {name}’s MCP settings, then restart it.', { name: preset.name })
+                    : t('Copied the command for {name}. Run it in a terminal, then restart {name}.', { name: preset.name })}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <CopyButton testId="ai-apps-app-copy" label={preset.copies === 'key' ? t('Copy key') : preset.copies === 'setup' ? t('Copy setup') : t('Copy command')}
+                  text={async () => { const key = await window.yogurt.mcp.key(app.id); const setup = await window.yogurt.mcp.setup(app.id); return key && setup ? presetCopy(preset, { key, setup, command: status.command }) : null }} />
+                <button data-testid="ai-apps-app-remove" aria-label={t('Remove {name}', { name: preset.name })} disabled={change.busy('ai-apps-app-retry')} onClick={() => remove(app)} className="workspace-button shrink-0">
+                  <X size={14} aria-hidden="true" className="text-muted" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div key={preset.name} data-testid="ai-apps-preset-row" className="settings-row">
+              <div className="settings-row-copy"><p className="settings-label">{preset.name}</p></div>
+              <button data-testid="ai-apps-preset" disabled={change.busy('ai-apps-app-retry')} onClick={() => connect(preset)} className="workspace-button settings-action">{t('Connect')}</button>
+            </div>
+          ))}
+          {others.map((a) => (
+            <div key={a.id} data-testid="ai-apps-app" className="settings-row">
+              <div className="settings-row-copy">
+                <p data-testid="ai-apps-app-name" dir="auto" className="settings-label">{a.name}</p>
+                {added?.name === a.name && !added.preset && <p data-testid="ai-apps-added" className="settings-description">{t('Paste this setup into {name}. It holds the app’s key, so keep it private.', { name: a.name })}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <CopyButton testId="ai-apps-app-setup" label={t('Copy setup')} text={() => window.yogurt.mcp.setup(a.id)} />
+                <CopyButton testId="ai-apps-app-key" label={t('Copy key')} text={() => window.yogurt.mcp.key(a.id)} />
+                <button data-testid="ai-apps-app-remove" aria-label={t('Remove {name}', { name: a.name })} disabled={change.busy('ai-apps-app-retry')} onClick={() => remove(a)} className="workspace-button shrink-0">
+                  <X size={14} aria-hidden="true" className="text-muted" />
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="settings-row">
+            <div className="settings-row-copy">
+              <p className="settings-label">{t('Another app')}</p>
+              <ol className="settings-description list-decimal ps-5">
+                <li>{t('Name it and press Add an app.')}</li>
+                <li>{t('Copy its setup, or just its key if the app has a field for it.')}</li>
+                <li>{t('Paste it into the app as a local MCP server.')}</li>
+              </ol>
+              <div className="mt-3 flex min-w-0 items-center gap-2">
+                <input data-testid="ai-apps-name" data-settings-item aria-label={t('App name')} placeholder={t('App name')} value={name} maxLength={60} autoComplete="off" spellCheck={false}
+                  onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add() }} className="settings-name-field min-w-0 flex-1" />
+                <button data-testid="ai-apps-add" onClick={add} disabled={!name.trim() || change.busy('ai-apps-app-retry')} className="workspace-button shrink-0">{t('Add an app')}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>}
     </>
   )
 }

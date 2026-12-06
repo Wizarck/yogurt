@@ -62,39 +62,32 @@ test('an AI app reads meetings only once Settings allows it and it was added the
     await expect(page.getByTestId('ai-apps-clients').locator('.settings-row-status')).toHaveText('Connected')
     await expect(page.getByTestId('ai-apps-command')).toHaveValue(/yogurt-mcp$/)
     // another app: the steps, then its name
-    await expect(page.getByTestId('ai-apps')).toContainText('Name it and press Add an app.')
+    await expect(page.getByTestId('ai-apps-connect')).toContainText('Name it and press Add an app.')
+    const command = (await page.evaluate(() => window.yogurt.mcp.status())).command
+    expect(command).toMatch(/yogurt-mcp$/)
     // a new profile: only apps added here, and none is yet
     const keys = page.getByTestId('ai-apps-keys-toggle')
     await expect(keys).toHaveAttribute('aria-checked', 'true')
-    await expect(page.getByTestId('ai-apps-empty')).toHaveText('No apps added yet.')
+    await expect(page.getByTestId('ai-apps-app')).toHaveCount(0)
     const refused = await stranger.tool('list_meetings')
     expect(refused.isError).toBe(true)
     expect(refused.text).toContain('Settings, AI apps')
 
     await catchCopies(page)
-    await page.getByTestId('ai-apps-copy').click()
-    await expect(page.getByTestId('ai-apps-copy')).toHaveText('Copied')
-    expect(await copied(page)).toBe(await page.getByTestId('ai-apps-command').inputValue())
-
     await expect(page.getByTestId('ai-apps-add')).toBeDisabled()
     await page.getByTestId('ai-apps-name').fill('Claude')
     await page.getByTestId('ai-apps-name').press('Enter')
     await expect(page.getByTestId('ai-apps-app-name')).toHaveText(['Claude'])
     await expect(page.getByTestId('ai-apps-added')).toContainText('Paste this setup into Claude.')
-    await page.getByTestId('ai-apps-added-copy').click()
-    await expect(page.getByTestId('ai-apps-added-copy')).toHaveText('Copied')
+    await page.getByTestId('ai-apps-app-setup').click()
+    await expect(page.getByTestId('ai-apps-app-setup')).toHaveText('Copied')
     const setup = JSON.parse((await copied(page))!) as { mcpServers: { yogurt: { command: string; env: { YOGURT_MCP_TOKEN: string } } } }
-    expect(setup.mcpServers.yogurt.command).toBe(await page.getByTestId('ai-apps-command').inputValue())
+    expect(setup.mcpServers.yogurt.command).toBe(command)
     const key = setup.mcpServers.yogurt.env.YOGURT_MCP_TOKEN
     expect(key).toMatch(/^yog_[\w-]{40,}$/)
     // an app with a field for the key (Raycast, Obsidian) takes the key alone
-    await page.getByTestId('ai-apps-added-key').click()
-    await expect(page.getByTestId('ai-apps-added-key')).toHaveText('Copied')
-    await expect.poll(() => copied(page)).toBe(key)
-    // the setup can be copied again later, with the same key, and so can the key
-    await page.getByTestId('ai-apps-app-setup').click()
-    await expect.poll(() => copied(page).then((c) => JSON.parse(c!).mcpServers.yogurt.env.YOGURT_MCP_TOKEN)).toBe(key)
     await page.getByTestId('ai-apps-app-key').click()
+    await expect(page.getByTestId('ai-apps-app-key')).toHaveText('Copied')
     await expect.poll(() => copied(page)).toBe(key)
 
     added = aiApp(userData, { YOGURT_MCP_TOKEN: key })
@@ -124,7 +117,7 @@ test('an AI app reads meetings only once Settings allows it and it was added the
     // removed: its session ends at once, and its key reads nothing any more; the helper connects again as it does after
     // Yogurt restarts, says its key, and is turned away like any app that isn't added
     await page.getByRole('button', { name: 'Remove Claude' }).click()
-    await expect(page.getByTestId('ai-apps-empty')).toBeVisible()
+    await expect(page.getByTestId('ai-apps-app')).toHaveCount(0)
     expect(await added.tool('list_meetings')).toMatchObject({ isError: true, text: expect.stringContaining('Add an app') })
     await expect.poll(async () => (await page.getByTestId('ai-apps-clients').locator('.settings-label').allTextContents()).sort()).toEqual(['Test client', 'claude-code'])
 
@@ -132,6 +125,9 @@ test('an AI app reads meetings only once Settings allows it and it was added the
     await keys.click()
     await expect(keys).toHaveAttribute('aria-checked', 'false')
     await expect(page.getByTestId('ai-apps')).toContainText('Copy this command and add it as a local MCP server in your AI app.')
+    await page.getByTestId('ai-apps-copy').click()
+    await expect(page.getByTestId('ai-apps-copy')).toHaveText('Copied')
+    expect(await copied(page)).toBe(await page.getByTestId('ai-apps-command').inputValue())
     expect((await stranger.tool('list_meetings')).isError).toBe(false)
 
     // Block the temporary write in this disposable profile while leaving the saved permission readable.
@@ -175,19 +171,19 @@ test('a known app is added in one click, with what it needs already copied and t
     await openFromCorner(page, 'settings-open', 'connections')
     await page.getByTestId('ai-apps-toggle').click()
     await catchCopies(page)
-    const presets = page.getByTestId('ai-apps-preset')
-    await expect(presets).toHaveText(process.platform === 'darwin' ? ['Raycast', 'Obsidian', 'Claude Desktop', 'Claude Code', 'Cursor', 'Hermes'] : ['Obsidian', 'Claude Desktop', 'Claude Code', 'Cursor', 'Hermes'])
+    const presets = page.getByTestId('ai-apps-preset-row')
+    await expect(presets).toHaveText((process.platform === 'darwin' ? ['Raycast', 'Obsidian', 'Claude Desktop', 'Claude Code', 'Cursor', 'Hermes'] : ['Obsidian', 'Claude Desktop', 'Claude Code', 'Cursor', 'Hermes']).map((n) => `${n}Connect`))
 
     // a key for an app with a field for it: one click, and it is on the clipboard
-    const keyed = page.getByTestId('ai-apps-preset').filter({ hasText: process.platform === 'darwin' ? 'Raycast' : 'Obsidian' })
     const name = process.platform === 'darwin' ? 'Raycast' : 'Obsidian'
-    await keyed.click()
+    await presets.filter({ hasText: name }).getByTestId('ai-apps-preset').click()
     await expect(page.getByTestId('ai-apps-app-name')).toHaveText([name])
     await expect(page.getByTestId('ai-apps-added')).toContainText(`Copied the key for ${name}. Paste it in ${name} Settings → `)
     const key = (await copied(page))!
     expect(key).toMatch(/^yog_[\w-]{40,}$/)
-    // the button is gone: the app's row has the copy buttons now
+    // the row stays where it was, with its copy button instead of Connect
     await expect(presets.filter({ hasText: name })).toHaveCount(0)
+    await expect(page.getByTestId('ai-apps-app').filter({ hasText: name }).getByTestId('ai-apps-app-copy')).toHaveText('Copy key')
     // and the key works as the app's key
     raycast = aiApp(userData, { YOGURT_MCP_TOKEN: key })
     await raycast.ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'whatever it calls itself', version: '1' } })
@@ -195,19 +191,21 @@ test('a known app is added in one click, with what it needs already copied and t
     await expect(page.getByTestId('ai-apps-clients')).toContainText(name)
 
     // an app that takes a setup, and one that takes a command
-    await page.getByTestId('ai-apps-preset').filter({ hasText: 'Cursor' }).click()
+    await presets.filter({ hasText: 'Cursor' }).getByTestId('ai-apps-preset').click()
     await expect(page.getByTestId('ai-apps-added')).toContainText('Copied the setup for Cursor. Paste it into Cursor’s MCP settings, then restart it.')
     const setup = JSON.parse((await copied(page))!) as { mcpServers: { yogurt: { command: string; env: { YOGURT_MCP_TOKEN: string } } } }
     expect(setup.mcpServers.yogurt.env.YOGURT_MCP_TOKEN).toMatch(/^yog_/)
-    await page.getByTestId('ai-apps-preset').filter({ hasText: 'Claude Code' }).click()
+    await presets.filter({ hasText: 'Claude Code' }).getByTestId('ai-apps-preset').click()
     await expect(page.getByTestId('ai-apps-added')).toContainText('Copied the command for Claude Code. Run it in a terminal, then restart Claude Code.')
-    const command = await page.getByTestId('ai-apps-command').inputValue()
+    const command = (await page.evaluate(() => window.yogurt.mcp.status())).command
     expect(await copied(page)).toMatch(new RegExp(`^claude mcp add --env YOGURT_MCP_TOKEN=yog_[\\w-]{40,} yogurt -- ${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))
     await expect(page.getByTestId('ai-apps-app-name')).toHaveCount(3)
 
-    // copy again from the row, as for any app
-    await page.getByTestId('ai-apps-app-key').first().click()
+    // copy again from the row, as for any app: what that app takes
+    await page.getByTestId('ai-apps-app').filter({ hasText: name }).getByTestId('ai-apps-app-copy').click()
     await expect.poll(() => copied(page)).toBe(key)
+    await page.getByTestId('ai-apps-app').filter({ hasText: 'Claude Code' }).getByTestId('ai-apps-app-copy').click()
+    await expect.poll(() => copied(page)).toMatch(/^claude mcp add --env YOGURT_MCP_TOKEN=yog_/)
   } finally { raycast?.close(); await app.close() }
 })
 

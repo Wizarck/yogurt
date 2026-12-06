@@ -15,9 +15,8 @@ export const APP_PRESETS: readonly AppPreset[] = [
   { name: 'Hermes', copies: 'key', where: '~/.hermes/.env as YOGURT_MCP_TOKEN' },
 ]
 
-/** the presets to offer: not those already added (their row has the copy buttons), and not a Mac-only app elsewhere */
-export const presetsToOffer = (added: ReadonlyArray<{ name: string }>, mac: boolean): AppPreset[] =>
-  APP_PRESETS.filter((p) => (mac || !p.macOnly) && !added.some((a) => a.name === p.name))
+/** the apps with a row here: not a Mac-only app elsewhere */
+export const presetsFor = (mac: boolean): AppPreset[] => APP_PRESETS.filter((p) => mac || !p.macOnly)
 
 /** what one click puts on the clipboard for this app */
 export function presetCopy(preset: AppPreset, given: { key: string; setup: string; command: string }): string {
