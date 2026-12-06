@@ -61,7 +61,8 @@ test('an AI app reads meetings only once Settings allows it and it was added the
     await expect(page.getByTestId('ai-apps-clients').locator('.settings-label')).toHaveText('Test client')
     await expect(page.getByTestId('ai-apps-clients').locator('.settings-row-status')).toHaveText('Connected')
     await expect(page.getByTestId('ai-apps-command')).toHaveValue(/yogurt-mcp$/)
-    await expect(page.getByTestId('ai-apps')).toContainText('Add each app here, then paste its setup into the app as a local MCP server.')
+    // another app: the steps, then its name
+    await expect(page.getByTestId('ai-apps')).toContainText('Name it and press Add an app.')
     // a new profile: only apps added here, and none is yet
     const keys = page.getByTestId('ai-apps-keys-toggle')
     await expect(keys).toHaveAttribute('aria-checked', 'true')
@@ -87,7 +88,6 @@ test('an AI app reads meetings only once Settings allows it and it was added the
     const key = setup.mcpServers.yogurt.env.YOGURT_MCP_TOKEN
     expect(key).toMatch(/^yog_[\w-]{40,}$/)
     // an app with a field for the key (Raycast, Obsidian) takes the key alone
-    await expect(page.getByTestId('ai-apps')).toContainText('Raycast, Obsidian and other apps with a key field take just the key.')
     await page.getByTestId('ai-apps-added-key').click()
     await expect(page.getByTestId('ai-apps-added-key')).toHaveText('Copied')
     await expect.poll(() => copied(page)).toBe(key)
@@ -162,6 +162,53 @@ test('an AI app reads meetings only once Settings allows it and it was added the
     await toggle.click()
     await expect(page.getByTestId('ai-apps-clients')).toHaveCount(0)
   } finally { stranger.close(); added?.close(); await app.close() }
+})
+
+test('a known app is added in one click, with what it needs already copied and the one step left said', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'yogurt-mcp-presets-'))
+  const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
+  const page = await app.firstWindow()
+  let raycast: ReturnType<typeof aiApp> | undefined
+  try {
+    await expect(page.getByTestId('home')).toBeVisible()
+    await fake(app, 'manyMeetings', { n: 2, clean: true })
+    await openFromCorner(page, 'settings-open', 'connections')
+    await page.getByTestId('ai-apps-toggle').click()
+    await catchCopies(page)
+    const presets = page.getByTestId('ai-apps-preset')
+    await expect(presets).toHaveText(process.platform === 'darwin' ? ['Raycast', 'Obsidian', 'Claude Desktop', 'Claude Code', 'Cursor', 'Hermes'] : ['Obsidian', 'Claude Desktop', 'Claude Code', 'Cursor', 'Hermes'])
+
+    // a key for an app with a field for it: one click, and it is on the clipboard
+    const keyed = page.getByTestId('ai-apps-preset').filter({ hasText: process.platform === 'darwin' ? 'Raycast' : 'Obsidian' })
+    const name = process.platform === 'darwin' ? 'Raycast' : 'Obsidian'
+    await keyed.click()
+    await expect(page.getByTestId('ai-apps-app-name')).toHaveText([name])
+    await expect(page.getByTestId('ai-apps-added')).toContainText(`Copied the key for ${name}. Paste it in ${name} Settings → `)
+    const key = (await copied(page))!
+    expect(key).toMatch(/^yog_[\w-]{40,}$/)
+    // the button is gone: the app's row has the copy buttons now
+    await expect(presets.filter({ hasText: name })).toHaveCount(0)
+    // and the key works as the app's key
+    raycast = aiApp(userData, { YOGURT_MCP_TOKEN: key })
+    await raycast.ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'whatever it calls itself', version: '1' } })
+    expect((await raycast.tool('list_meetings')).isError).toBe(false)
+    await expect(page.getByTestId('ai-apps-clients')).toContainText(name)
+
+    // an app that takes a setup, and one that takes a command
+    await page.getByTestId('ai-apps-preset').filter({ hasText: 'Cursor' }).click()
+    await expect(page.getByTestId('ai-apps-added')).toContainText('Copied the setup for Cursor. Paste it into Cursor’s MCP settings, then restart it.')
+    const setup = JSON.parse((await copied(page))!) as { mcpServers: { yogurt: { command: string; env: { YOGURT_MCP_TOKEN: string } } } }
+    expect(setup.mcpServers.yogurt.env.YOGURT_MCP_TOKEN).toMatch(/^yog_/)
+    await page.getByTestId('ai-apps-preset').filter({ hasText: 'Claude Code' }).click()
+    await expect(page.getByTestId('ai-apps-added')).toContainText('Copied the command for Claude Code. Run it in a terminal, then restart Claude Code.')
+    const command = await page.getByTestId('ai-apps-command').inputValue()
+    expect(await copied(page)).toMatch(new RegExp(`^claude mcp add --env YOGURT_MCP_TOKEN=yog_[\\w-]{40,} yogurt -- ${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))
+    await expect(page.getByTestId('ai-apps-app-name')).toHaveCount(3)
+
+    // copy again from the row, as for any app
+    await page.getByTestId('ai-apps-app-key').first().click()
+    await expect.poll(() => copied(page)).toBe(key)
+  } finally { raycast?.close(); await app.close() }
 })
 
 test('a profile that let AI apps in before keys existed keeps reading without a key until keys are turned on', async () => {
