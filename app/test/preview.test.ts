@@ -38,13 +38,13 @@ it('--preview is test mode in a new profile of its own, with nothing left to ask
 it('--first-run-preview is the same, with every permission still to ask, though test mode had loaded with them on', async () => {
   const { fakeAccess, fakeHelper } = await import('../src/main/fake')
   const { preview } = await import('../src/main/preview')
-  expect(fakeAccess).toEqual({ mic: 'granted', systemAudio: 'granted', notifications: 'granted', accessibility: 'granted' })
+  expect(fakeAccess).toEqual({ mic: 'granted', systemAudio: 'granted', notifications: 'granted', accessibility: 'granted', screen: 'granted' })
   const env: NodeJS.ProcessEnv = { YOGURT_USER_DATA: '/the/profile/in/use' }
   const profile = preview(['yogurt', '--first-run-preview'], env)!
   dirs.push(profile)
   expect(profile).not.toBe('/the/profile/in/use')
   expect(env).toMatchObject({ YOGURT_FAKE: '1', YOGURT_PREVIEW: '1', YOGURT_USER_DATA: profile, YOGURT_FAKE_PERMISSIONS: 'unknown' })
-  expect(fakeAccess).toEqual({ mic: 'unknown', systemAudio: 'unknown', notifications: 'unknown', accessibility: 'unknown' })
+  expect(fakeAccess).toEqual({ mic: 'unknown', systemAudio: 'unknown', notifications: 'unknown', accessibility: 'unknown', screen: 'unknown' })
   expect(await fakeHelper(['calendar-status'])).toEqual({ status: 'notDetermined' })
 })
 
